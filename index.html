@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>1BACSEF-2 Routine & Goals Tracker</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #34d399;
+      --border: #334155;
+      --danger: #ef4444;
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #059669;
+      --accent-2: #10b981;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border); padding: 14px 16px;
+    }
+    body.light header { background: rgba(255, 255, 255, 0.92); }
+    .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h1 { margin: 0; font-size: 1.15rem; }
+    .badge { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+    .actions { display: flex; gap: 6px; }
+    button {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 0.85rem; cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #052e16; border: none; font-weight: 700; }
+    button.danger { color: var(--danger); }
+    .container { max-width: 720px; margin: 14px auto; padding: 0 14px; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .tab.active { background: var(--accent); color: #052e16; border-color: var(--accent); font-weight: 700; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .day-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .day-pill { white-space: nowrap; }
+    .day-pill.active { background: var(--accent-2); color: #052e16; font-weight: 700; }
+    .goals-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .goal-box { background: var(--card-2); border-radius: 10px; padding: 10px; }
+    .goal-top { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; }
+    .bar { height: 7px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+    .bar > div { height: 100%; background: var(--accent); transition: width 0.2s; }
+    .task {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px; border-radius: 10px; background: var(--card-2); margin-bottom: 8px;
+    }
+    .task.done .task-title { text-decoration: line-through; opacity: 0.6; }
+    .task-meta { flex: 1; }
+    .task-time { font-size: 0.78rem; color: var(--accent-2); font-weight: 600; }
+    .task-title { font-size: 0.95rem; }
+    .task-btns { display: flex; gap: 4px; }
+    .add-row { display: grid; grid-template-columns: 95px 1fr auto; gap: 8px; margin-top: 10px; }
+    input, select {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px; font-size: 0.9rem;
+    }
+    .guide-item { border-left: 3px solid var(--accent); padding-left: 10px; margin-bottom: 12px; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <h1>1BACSEF-2 Tracker</h1>
+      <div class="actions">
+        <button id="themeBtn" onclick="toggleTheme()">Theme</button>
+        <button class="danger" onclick="resetDay()">Reset</button>
+      </div>
+    </div>
+    <div class="badge" id="schoolRef">School Ref: Mon 08-12, 14-16 | Tue 10-12, 14-16 | Wed 08-12, 14-18 (EPS)</div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" data-tab="today" onclick="switchTab('today')">Today</button>
+      <button class="tab" data-tab="workout" onclick="switchTab('workout')">Workout Guide</button>
+      <button class="tab" data-tab="meals" onclick="switchTab('meals')">Meal Plan</button>
+    </div>
+
+    <div class="day-pills" id="dayPills"></div>
+
+    <section id="tab-today">
+      <div class="card">
+        <strong>Daily Goals</strong>
+        <div class="goals-grid" id="goalsGrid" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <strong>Routine Timeline</strong>
+        <div id="taskList" style="margin-top:10px;"></div>
+        <div class="add-row">
+          <input id="newTime" placeholder="18:30" />
+          <input id="newTitle" placeholder="Add task, meal, or workout..." />
+          <button class="primary" onclick="addTask()">Add</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-workout" class="card hidden"></section>
+    <section id="tab-meals" class="card hidden"></section>
+  </div>
+
+  <script>
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const SCHOOL_REF = {
+      Monday: "Busy: 08:00–12:00, 14:00–16:00 | Free: 12:00–14:00, 16:00+",
+      Tuesday: "Busy: 10:00–12:00, 14:00–16:00 | Free: Morning, 12:00–14:00, 16:00+",
+      Wednesday: "Busy: 08:00–12:00, 14:00–18:00 (EPS) | Recovery Day",
+      Thursday: "Busy: 08:00–12:00, 16:00–18:00 | Free: 12:00–16:00",
+      Friday: "Busy: 08:00–10:00, 16:00–18:00 | Free: 10:00–16:00",
+      Saturday: "Busy: 08:00–12:00 (EPS), 14:00–16:00 | Free: 16:00+",
+      Sunday: "No school classes | Full Recovery"
+    };
+
+    const WORKOUTS = {
+      Monday: { focus: "Upper Body Push", place: "Home or Gym", warmup: "5–8 min mobility + band/arm circles", main: "Push-ups or Bench (4x8-12), Overhead Press (3x10), Dips (3x8-12)", cooldown: "Chest & shoulder stretch (5 min)" },
+      Tuesday: { focus: "Lower Body Strength", place: "Home or Gym", warmup: "Dynamic leg swings + bodyweight squats", main: "Squats (4x8-12), Romanian Deadlifts (3x10), Lunges (3x10/leg)", cooldown: "Quads & hamstrings stretch" },
+      Wednesday: { focus: "Active Recovery", place: "Light Walk", warmup: "None needed", main: "EPS class covers activity; 15–20 min easy walk only", cooldown: "Full-body breathing & mobility" },
+      Thursday: { focus: "Upper Body Pull", place: "Home or Gym", warmup: "Rowing/scapular pulls", main: "Pull-ups or Rows (4x8-12), Face Pulls (3x15), Bicep Curls (3x12)", cooldown: "Lat & upper back stretch" },
+      Friday: { focus: "Conditioning & Core", place: "Outdoor / Track", warmup: "Jog 5 min", main: "Intervals or tempo run (20 min) + Planks (3x45s), Leg Raises (3x12)", cooldown: "Hip flexor stretch" },
+      Saturday: { focus: "Optional Full Body", place: "Home or Gym", warmup: "5 min light cardio", main: "Lighter compound circuit (3 rounds) if energy is high", cooldown: "Mobility flow" },
+      Sunday: { focus: "Full Rest", place: "Home", warmup: "-", main: "No structured workout; focus on sleep & prep", cooldown: "-" }
+    };
+
+    const MEALS = [
+      { name: "Breakfast", time: "30+ min before school", place: "Home", details: "Oats/bread + eggs or yogurt + fruit. Steady energy for classes." },
+      { name: "Lunch", time: "Midday break", place: "Home or packed", details: "Rice/potatoes/pasta + chicken/fish/beans + vegetables." },
+      { name: "Pre-Workout Snack", time: "30–60 min pre-training", place: "Anywhere", details: "Banana, dates, or toast with honey for quick glycogen." },
+      { name: "Dinner", time: "~2h before sleep", place: "Home", details: "Lean protein + veggies + light carbs for recovery and sleep." }
+    ];
+
+    const DEFAULT_GOALS = [
+      { id: "water", label: "Water (cups)", current: 0, target: 8 },
+      { id: "meals", label: "Meals hit", current: 0, target: 4 },
+      { id: "workout", label: "Workout (min)", current: 0, target: 60 },
+      { id: "sleep", label: "Sleep (hrs)", current: 0, target: 8 }
+    ];
+
+    function defaultTasks(day) {
+      const wake = day === "Tuesday" ? "08:00" : day === "Sunday" ? "08:30" : "07:00";
+      const sleep = day === "Saturday" ? "23:30" : "22:45";
+      const list = [
+        { id: crypto.randomUUID(), time: wake, title: "Wake up & Breakfast", done: false },
+        { id: crypto.randomUUID(), time: "12:30", title: "Lunch", done: false }
+      ];
+      if (day !== "Wednesday" && day !== "Sunday") {
+        list.push({ id: crypto.randomUUID(), time: "16:30", title: "Pre-Workout Snack", done: false });
+        list.push({ id: crypto.randomUUID(), time: day === "Friday" ? "10:30" : "17:00", title: "Workout (" + WORKOUTS[day].focus + ")", done: false });
+      }
+      list.push({ id: crypto.randomUUID(), time: "19:00", title: "Dinner", done: false });
+      list.push({ id: crypto.randomUUID(), time: sleep, title: "Sleep", done: false });
+      return list;
+    }
+
+    let state = JSON.parse(localStorage.getItem("bacsef_tracker_v1") || "null") || {
+      day: "Monday",
+      tab: "today",
+      light: false,
+      goals: DEFAULT_GOALS,
+      tasks: Object.fromEntries(DAYS.map(d => [d, defaultTasks(d)]))
+    };
+
+    function save() {
+      localStorage.setItem("bacsef_tracker_v1", JSON.stringify(state));
+    }
+
+    function toggleTheme() {
+      state.light = !state.light;
+      document.body.classList.toggle("light", state.light);
+      save();
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.getElementById("tab-today").classList.toggle("hidden", tab !== "today");
+      document.getElementById("tab-workout").classList.toggle("hidden", tab !== "workout");
+      document.getElementById("tab-meals").classList.toggle("hidden", tab !== "meals");
+      save();
+      renderGuides();
+    }
+
+    function setDay(day) {
+      state.day = day;
+      save();
+      render();
+    }
+
+    function changeGoal(id, delta) {
+      const g = state.goals.find(x => x.id === id);
+      if (!g) return;
+      g.current = Math.max(0, g.current + delta);
+      save();
+      renderGoals();
+    }
+
+    function toggleTask(id) {
+      const t = state.tasks[state.day].find(x => x.id === id);
+      if (t) t.done = !t.done;
+      save();
+      renderTasks();
+    }
+
+    function moveTask(index, dir) {
+      const arr = state.tasks[state.day];
+      const next = index + dir;
+      if (next < 0 || next >= arr.length) return;
+      [arr[index], arr[next]] = [arr[next], arr[index]];
+      save();
+      renderTasks();
+    }
+
+    function editTask(id) {
+      const arr = state.tasks[state.day];
+      const t = arr.find(x => x.id === id);
+      if (!t) return;
+      const title = prompt("Edit task:", t.title);
+      if (title !== null && title.trim()) t.title = title.trim();
+      const time = prompt("Edit time:", t.time);
+      if (time !== null && time.trim()) t.time = time.trim();
+      save();
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      state.tasks[state.day] = state.tasks[state.day].filter(x => x.id !== id);
+      save();
+      renderTasks();
+    }
+
+    function addTask() {
+      const time = document.getElementById("newTime").value.trim() || "18:00";
+      const title = document.getElementById("newTitle").value.trim();
+      if (!title) return;
+      state.tasks[state.day].push({ id: crypto.randomUUID(), time, title, done: false });
+      document.getElementById("newTitle").value = "";
+      save();
+      renderTasks();
+    }
+
+    function resetDay() {
+      if (!confirm("Reset tasks and goals for " + state.day + "?")) return;
+      state.tasks[state.day] = defaultTasks(state.day);
+      state.goals = DEFAULT_GOALS.map(g => ({ ...g }));
+      save();
+      render();
+    }
+
+    function renderGoals() {
+      const el = document.getElementById("goalsGrid");
+      el.innerHTML = state.goals.map(g => {
+        const pct = Math.min(100, Math.round((g.current / g.target) * 100));
+        return `
+          <div class="goal-box">
+            <div class="goal-top"><span>${g.label}</span><strong>${g.current}/${g.target}</strong></div>
+            <div class="bar"><div style="width:${pct}%"></div></div>
+            <div style="display:flex;gap:6px;">
+              <button onclick="changeGoal('${g.id}', -1)">-</button>
+              <button class="primary" onclick="changeGoal('${g.id}', 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderTasks() {
+      const arr = state.tasks[state.day] || [];
+      document.getElementById("taskList").innerHTML = arr.map((t, i) => `
+        <div class="task ${t.done ? "done" : ""}">
+          <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask('${t.id}')" />
+          <div class="task-meta">
+            <div class="task-time">${t.time}</div>
+            <div class="task-title">${t.title}</div>
+          </div>
+          <div class="task-btns">
+            <button onclick="moveTask(${i}, -1)">↑</button>
+            <button onclick="moveTask(${i}, 1)">↓</button>
+            <button onclick="editTask('${t.id}')">✎</button>
+            <button class="danger" onclick="deleteTask('${t.id}')">✕</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderGuides() {
+      const w = WORKOUTS[state.day];
+      document.getElementById("tab-workout").innerHTML = `
+        <strong>${state.day} — ${w.focus}</strong>
+        <p class="muted">Location: ${w.place}</p>
+        <div class="guide-item"><strong>Warm-up:</strong> ${w.warmup}</div>
+        <div class="guide-item"><strong>Main Session:</strong> ${w.main}</div>
+        <div class="guide-item"><strong>Cool-down:</strong> ${w.cooldown}</div>
+      `;
+      document.getElementById("tab-meals").innerHTML = `
+        <strong>Daily Meal Guide</strong>
+        <p class="muted" style="margin-bottom:12px;">Keep school slots as reference; adjust portions to your goal.</p>
+        ${MEALS.map(m => `
+          <div class="guide-item">
+            <strong>${m.name}</strong> <span class="muted">(${m.time} · ${m.place})</span>
+            <div>${m.details}</div>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function render() {
+      document.body.classList.toggle("light", !!state.light);
+      document.getElementById("schoolRef").textContent = SCHOOL_REF[state.day];
+      document.getElementById("dayPills").innerHTML = DAYS.map(d =>
+        `<button class="day-pill ${d === state.day ? "active" : ""}" onclick="setDay('${d}')">${d.slice(0,3)}</button>`
+      ).join("");
+      switchTab(state.tab || "today");
+      renderGoals();
+      renderTasks();
+    }
+
+    render();
+  </script>
+</body>
+</html>
